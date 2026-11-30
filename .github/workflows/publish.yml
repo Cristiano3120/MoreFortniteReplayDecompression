@@ -43,11 +43,11 @@ jobs:
       - run: dotnet test --configuration Release --no-build
 
       - name: Pack
-        run: dotnet pack ./src/FullExport/MoreFortniteReplayDecompression.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/nuget
+        run: dotnet pack ./src/FullExport/MoreFortniteReplayDecompression.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/main
 
       # Optional GPL-3.0 add-on with the managed Kraken decompressor (kept out of the MIT main package)
       - name: Pack OozSharp
-        run: dotnet pack ./src/OozSharp/OozSharp.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/nuget
+        run: dotnet pack ./src/OozSharp/OozSharp.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/oozsharp
 
       - name: NuGet login (gets a short-lived API key)
         uses: NuGet/login@v1
@@ -55,5 +55,11 @@ jobs:
         with:
           user: ${{ secrets.NUGET_USER }}
 
+      # One push per package: a push stops at the first failed file, so a problem with the add-on must not keep the main
+      # package from being published. --skip-duplicate lets a rerun skip what is already on nuget.org.
       - name: Publish
-        run: dotnet nuget push ./artifacts/nuget/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push ./artifacts/main/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Publish OozSharp
+        if: ${{ !cancelled() }}
+        run: dotnet nuget push ./artifacts/oozsharp/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
