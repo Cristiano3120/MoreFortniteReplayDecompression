@@ -1,7 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Unreal Engine replay encryption layer</Description>
     <PackageTags>Unreal Engine Replay Reader</PackageTags>
+    <!-- Function pointer call into the native Oodle library (NativeOodle) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\..\LICENSE">
@@ -9,8 +11,5 @@
       <PackagePath>
       </PackagePath>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\OozSharp\OozSharp.csproj" />
   </ItemGroup>
 </Project>

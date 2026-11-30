@@ -1,16 +1,41 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Authors>SL-x-TnT, Shiqan</Authors>
-    <Copyright>Copyright © 2020 SL-x-TnT, Shiqan</Copyright>
-    <Description>Open source Kraken / Mermaid / Selkie / Leviathan / LZNA / Bitknit decompressor</Description>
-    <PackageTags>Kraken Mermaid Selkie Leviathan LZNA Bitknit decompressor</PackageTags>
   </PropertyGroup>
+
+  <!--
+    NuGet package MoreFortniteReplayDecompression.OozSharp: the managed Kraken decompressor as an optional add-on.
+    Kraken.cs is a port of powzix/ooz and GPL-3.0, so this package is GPL-3.0-or-later and kept out of the MIT main package.
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>MoreFortniteReplayDecompression.OozSharp</PackageId>
+    <Version>3.0.0</Version>
+    <Authors>SL-x-TnT, Shiqan, Cristiano3120</Authors>
+    <Copyright>Copyright (C) 2016 Powzix, C# port by SL-x-TnT, adapted by Shiqan and Cristiano3120</Copyright>
+    <Description>Optional managed Oodle (Kraken) decompressor for MoreFortniteReplayDecompression, for programs that cannot use the native Oodle library. GPL-3.0: programs that ship it must follow the GPL.</Description>
+    <PackageTags>Fortnite Replay Oodle Kraken decompressor</PackageTags>
+    <PackageProjectUrl>https://github.com/Cristiano3120/MoreFortniteReplayDecompression</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Cristiano3120/MoreFortniteReplayDecompression</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile></PackageLicenseFile>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
-    <None Include="..\..\LICENSE">
-      <Pack>True</Pack>
-      <PackagePath>
-      </PackagePath>
-    </None>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!--
+    The main package is a NuGet dependency. Unreal.Encryption (IOodleDecompressor) is inside the main package, so it is
+    only referenced for compiling here and not packed again (PrivateAssets="all").
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\FullExport\MoreFortniteReplayDecompression.csproj" />
+    <ProjectReference Include="..\Unreal.Encryption\Unreal.Encryption.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>

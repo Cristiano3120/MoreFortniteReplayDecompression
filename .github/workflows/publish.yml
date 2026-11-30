@@ -45,6 +45,10 @@ jobs:
       - name: Pack
         run: dotnet pack ./src/FullExport/MoreFortniteReplayDecompression.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/nuget
 
+      # Optional GPL-3.0 add-on with the managed Kraken decompressor (kept out of the MIT main package)
+      - name: Pack OozSharp
+        run: dotnet pack ./src/OozSharp/OozSharp.csproj -c Release -p:Version=${{ steps.version.outputs.version }} --output ./artifacts/nuget
+
       - name: NuGet login (gets a short-lived API key)
         uses: NuGet/login@v1
         id: login

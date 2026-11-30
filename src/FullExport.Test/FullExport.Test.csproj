@@ -8,5 +8,8 @@
     <ProjectReference Include="..\FullExport\MoreFortniteReplayDecompression.csproj" />
     <ProjectReference Include="..\FortniteReplayReader\FortniteReplayReader.csproj" />
     <ProjectReference Include="..\Unreal.Core\Unreal.Core.csproj" />
+    <ProjectReference Include="..\Unreal.Encryption\Unreal.Encryption.csproj" />
+    <!-- Fallback decompressor when OODLE_DLL is not set (CI), see OodleSetup.cs -->
+    <ProjectReference Include="..\OozSharp\OozSharp.csproj" />
   </ItemGroup>
 </Project>

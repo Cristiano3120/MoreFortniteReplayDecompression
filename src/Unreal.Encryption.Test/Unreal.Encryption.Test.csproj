@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\Unreal.Encryption\Unreal.Encryption.csproj" />
+    <ProjectReference Include="..\OozSharp\OozSharp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="CompressedChunk\compressed-chunk-0.dump">

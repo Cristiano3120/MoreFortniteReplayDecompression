@@ -38,8 +38,11 @@ dotnet add package MoreFortniteReplayDecompression
 Read a replay:
 
 ```csharp
+using MoreFortniteReplayDecompression;
 using MoreFortniteReplayDecompression.Export;
 using MoreFortniteReplayDecompression.Players;
+
+OodleDecompressor.Initialize(@"C:\path\to\oodle-data-shared.dll"); // once at the start, see Oodle below
 
 ReplayExport export = ReplayExporter.Read("your-amazing-fortnite.replay", ExportSettings.StatsOnly);
 
@@ -54,6 +57,39 @@ foreach (PlayerStats player in export.Players)
 All times in the stats are **replay time in seconds** (`T`, `Start`, `DeathTime`, ...), counted from the start of the recording.
 `export.MatchStartTime` is the replay time of the battle bus. Stats like damage, hits and eliminations only count from there on;
 everything before it (the starter island) is in the `PreMatch...` values.
+
+### Oodle
+
+Fortnite replays are compressed with Oodle, and the decompressor is **not part of this package**: your program loads the
+native Oodle library once at the start, before reading any replay (also before `ReadMetadata`, the metadata are compressed too):
+
+```csharp
+OodleDecompressor.Initialize(@"C:\path\to\oodle-data-shared.dll");
+```
+
+- **Where to get it:** the library comes with Unreal Engine. The community project WorkingRobot/OodleUE builds it from the
+  engine's Oodle SDK (`oodle-data-shared.dll`); the older `oo2core_9_win64.dll` has the same `OodleLZ_Decompress` function and
+  works too. On Linux use the matching `.so`.
+- **License:** Oodle belongs to Epic Games (RAD Game Tools). Using and shipping it falls under Epic's terms (Unreal Engine EULA),
+  so check them before you put the library into your program's download.
+- Without it every read throws `InvalidOperationException: Oodle is not initialized: call OodleDecompressor.Initialize(dllPath) first.`
+  A wrong file throws `FileNotFoundException` or `EntryPointNotFoundException` right away in `Initialize`.
+- The native library is used by several threads at once when you read replays in parallel; that is safe.
+
+**Without a native library:** the separate package
+[MoreFortniteReplayDecompression.OozSharp](https://www.nuget.org/packages/MoreFortniteReplayDecompression.OozSharp)
+decompresses in pure C#. It is **GPL-3.0** (a port of powzix/ooz), so a program that ships it must follow the GPL; that is why
+it is not part of this MIT package.
+
+```powershell
+dotnet add package MoreFortniteReplayDecompression.OozSharp
+```
+
+```csharp
+OozSharp.OozSharpDecompressor.Use(); // instead of OodleDecompressor.Initialize(...)
+```
+
+Both decompress byte for byte the same and read equally fast (decompression is only a few percent of the read time).
 
 ## Examples
 
@@ -325,6 +361,7 @@ Console.WriteLine($"Server replay: {metadata.IsServerReplay}, version {metadata.
 ```
 
 The same values are in `export.Metadata` after a normal read. `ExportSettings.Metadata` does the same through `ReplayExporter.Read`.
+The metadata come from the first compressed chunks, so `ReadMetadata` needs [Oodle](#oodle) too.
 
 Use it to pick replays before reading them fully:
 

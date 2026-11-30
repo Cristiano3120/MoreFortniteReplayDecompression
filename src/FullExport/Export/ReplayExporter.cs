@@ -23,6 +23,7 @@ public static class ReplayExporter
     /// <param name="settings">What should be read. Everything that is switched off is not parsed (faster).</param>
     public static ReplayExport Read(string path, ExportSettings settings)
     {
+        OodleDecompressor.EnsureInitialized();
         if (settings.MetadataOnly)
         {
             FortniteReplay metadataReplay = MetadataReader.Read(path);
@@ -70,7 +71,11 @@ public static class ReplayExporter
     /// so this is much faster than a full read. Same as <see cref="Read(string, ExportSettings)"/> with <see cref="ExportSettings.Metadata"/>.
     /// </summary>
     /// <param name="path">Path to the .replay file.</param>
-    public static ReplayMetadata ReadMetadata(string path) => ReplayMetadata.From(MetadataReader.Read(path));
+    public static ReplayMetadata ReadMetadata(string path)
+    {
+        OodleDecompressor.EnsureInitialized();
+        return ReplayMetadata.From(MetadataReader.Read(path));
+    }
 
     /// <summary>
     /// Reads several replays at the same time and returns one result per path, in the order of <paramref name="paths"/>.
@@ -95,6 +100,9 @@ public static class ReplayExporter
     {
         settings ??= ExportSettings.StatsOnly;
         options ??= new ParallelReadOptions();
+
+        // Fails once here instead of once per replay
+        OodleDecompressor.EnsureInitialized();
 
         List<string> files = [.. paths];
         var results = new ReplayReadResult[files.Count];

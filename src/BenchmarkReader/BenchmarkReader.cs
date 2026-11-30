@@ -1,4 +1,4 @@
-using BenchmarkDotNet.Attributes;
+﻿using BenchmarkDotNet.Attributes;
 using FortniteReplayReader;
 using FortniteReplayReader.Models;
 
@@ -17,6 +17,17 @@ public class BenchmarkReader
         var relative = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"../../../../src/ConsoleReader/Replays/chapter2season6_10.replay"));
 
         _replayPath = File.Exists(primary) ? primary : relative;
+
+        // Reading needs an Oodle decompressor: the native library from OODLE_DLL, else the managed OozSharp one
+        string? oodle = Environment.GetEnvironmentVariable("OODLE_DLL");
+        if (!string.IsNullOrWhiteSpace(oodle))
+        {
+            Unreal.Encryption.Oodle.UseNativeLibrary(oodle);
+        }
+        else
+        {
+            OozSharp.OozSharpDecompressor.Use();
+        }
     }
 
     [Benchmark]
