@@ -1,6 +1,7 @@
 ﻿using FortniteReplayReader.Models;
 using MoreFortniteReplayDecompression.Match;
 using MoreFortniteReplayDecompression.Players;
+using MoreFortniteReplayDecompression.Scoring;
 using MoreFortniteReplayDecompression.StronglyTypedIds;
 using MoreFortniteReplayDecompression.TimelineEvents;
 using Unreal.Core.Contracts;
@@ -61,6 +62,21 @@ public sealed class ReplayExport
     /// <summary>Finds a player by name (case-insensitive). Returns <c>null</c> if there is none.</summary>
     public PlayerStats? Player(string name) =>
         Players.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Tournament points of the team of <paramref name="player"/> (the replay owner if <c>null</c>) in this match, with the points per
+    /// placement and elimination of <paramref name="rules"/>: team points, eliminations per player and solo clutch points
+    /// (what a player got while being the only one of the team still standing). <c>null</c> without such a player.
+    /// <para>
+    /// Works with client replays: the placement and team kill score of the own team are always known, and so are the placements
+    /// of all teams that were eliminated before it.
+    /// </para>
+    /// </summary>
+    public TeamScore? ScoreTeam(ScoringRules rules, PlayerStats? player = null)
+    {
+        player ??= ReplayOwner;
+        return player is null ? null : TeamScorer.Score(player, Players.Concat(Bots), rules);
+    }
 
     /// <summary>
     /// All updates of one group class, for example <c>Of&lt;PlayerPawn&gt;()</c> or <c>Of&lt;HealthSet&gt;()</c>.

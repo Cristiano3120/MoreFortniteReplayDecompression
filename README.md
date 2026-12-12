@@ -19,6 +19,7 @@ into easy to use stats per player.
 - **Movement:** positions over time, distance traveled, time in the storm, storm damage, optional speed, rotation and states (crouched, sprinting, skydiving, ...)
 - **Weapons and team:** every weapon a player held, teammates, bots
 - **Epic's own stats:** the end-of-match stats Epic shows the player who recorded the replay
+- **Tournament points:** points of a team with the rules of the tournament, eliminations per player and solo clutch points
 - **Match:** storm phases, supply drops and how far each player was away from them
 - **Metadata:** match start, length, tournament and playlist in a few milliseconds without reading the whole replay
 - **Timeline:** every update of the replay as typed objects, if you need more than the stats
@@ -345,6 +346,32 @@ if (export.ReplayOwner?.EpicMatchStats is { } epic)
     Console.WriteLine($"Materials gathered: {epic.MaterialsGathered}, used: {epic.MaterialsUsed}, traveled: {epic.TotalTraveled}");
 }
 ```
+
+### Tournament points
+
+The replay has no points, only placements and eliminations. Pass the rules of the tournament and get the points of the team
+(the replay owner's team by default, or the team of any player):
+
+```csharp
+ScoringRules rules = new()
+{
+    PlacementPoints = [60, 50, 45, 40, 35, 30, 27, 24, 21, 18, 15, 12, 9, 6, 3], // 1st, 2nd, ... place
+    PointsPerElimination = 1,
+};
+
+TeamScore team = export.ScoreTeam(rules)!;
+Console.WriteLine($"Place {team.Placement}: {team.PlacementPoints} + {team.EliminationPoints} = {team.Points} points");
+
+foreach (PlayerScore player in team.Players)
+{
+    Console.WriteLine($"{player.Player.Name}: {player.EliminationPoints} elimination points, {player.SoloClutchPoints} solo clutch points");
+}
+```
+
+Solo clutch points are what a player got while being the only one of the team still standing (the others eliminated or knocked):
+the placement points of every team that went out meanwhile and the player's own eliminations meanwhile
+(`PlayerScore.SoloClutchEvents` lists them). Client replays are enough: they know the placement of the own team and of every
+team that went out before it. Checked on 8 squad cup matches against the team's official 288 points.
 
 ### Only the metadata
 
