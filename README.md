@@ -16,7 +16,9 @@ into easy to use stats per player.
 - **Eliminations:** knocks, eliminations, assists, deaths, time alive, every elimination with time and players
 - **Health:** health and shield over time, final health, health and shield healed, knocked intervals
 - **Building:** every piece a player built, materials used per type (wood, stone, metal)
-- **Movement:** positions over time, distance traveled, time in the storm, storm damage, optional speed, rotation and states (crouched, sprinting, skydiving, ...)
+- **Editing:** every edit with its duration, confirmed and cancelled edits, edit accuracy, time spent editing
+- **Revives and reboots:** who revived and rebooted whom, how often a player was revived or rebooted
+- **Movement:** positions over time, distance traveled, time in the storm, storm damage, time in the air, fall damage, optional speed, rotation and states (crouched, sprinting, skydiving, ...)
 - **Weapons and team:** every weapon a player held, teammates, bots
 - **Epic's own stats:** the end-of-match stats Epic shows the player who recorded the replay
 - **Tournament points:** points of a team with the rules of the tournament, eliminations per player, points while alive and solo clutch points
@@ -256,6 +258,38 @@ foreach (BuildEvent build in player.Builds)
 }
 ```
 
+### Editing
+
+```csharp
+Console.WriteLine($"Edits: {player.BuildsEdited}, confirmed {player.BuildsEditedSuccessfully} ({player.EditAccuracy:P0})");
+Console.WriteLine($"Time editing: {player.EditTime:F1} s, average edit {player.AverageEditTime:F2} s");
+
+foreach (EditEvent edit in player.Edits)
+{
+    Console.WriteLine($"{edit.T:F1}s: {edit.Duration:F2} s {(edit.Successful ? "confirmed" : "cancelled")}");
+}
+```
+
+An edit lasts from taking the edit tool out until putting it away. It is confirmed if the piece really changed. A quick edit can
+happen between two updates of the pawn, then only the confirmation is in the replay and the duration is unknown (`null`).
+Holding an edit open (for example to peek) counts as editing time.
+
+### Revives and reboots
+
+```csharp
+Console.WriteLine($"Revived others: {player.RevivedOthers}, got revived: {player.GotRevived}");
+Console.WriteLine($"Rebooted others: {player.RebootedOthers}, got rebooted: {player.GotRebooted}");
+
+foreach (ReviveEvent revive in player.RevivesGiven)
+{
+    Console.WriteLine($"{revive.T:F1}s: revived {revive.Revived.Name}");
+}
+```
+
+The replay says when a knocked player got up and when a player came back at a reboot van, and who used the van. It does not name
+the reviver: that is the teammate closest to the knocked player at that moment. This matched Epic's own revives of the player who
+recorded the replay in every match checked.
+
 ### Positions, storm and supply drops
 
 ```csharp
@@ -268,6 +302,7 @@ foreach (PositionSample sample in player.Positions)
 }
 
 Console.WriteLine($"Time in storm: {player.TimeInStorm:F0} s, storm damage {player.StormDamageTaken:F0}");
+Console.WriteLine($"Time in the air: {player.TimeInAir:F0} s, fall damage {player.FallDamageTaken:F0}, died to fall damage: {player.DiedToFallDamage}");
 
 foreach (StormPhase phase in export.StormPhases)
 {
@@ -430,20 +465,21 @@ ExportSettings settings = ExportSettings.StatsOnly with { TrackBuilds = false };
 
 | Setting | What it reads |
 |---|---|
-| `TrackHits` | damage, hits and fights (overkill also needs `TrackHealth`) |
+| `TrackHits` | damage, hits, fights and fall damage (overkill also needs `TrackHealth`) |
 | `TrackHealth` | health and shield over time, healing (storm damage also needs `TrackPositions`) |
 | `TrackShots` | shots fired and accuracy |
-| `TrackPositions` | positions, distance traveled, time in storm, supply drop distances |
+| `TrackPositions` | positions, distance traveled, time in storm, supply drop distances, time in the air, the reviver of a revive |
 | `TrackMovementDetails` | speed, rotation and states for every stored position (off in `StatsOnly` and `Full` too) |
 | `TrackWeapons` | weapons each player held |
 | `TrackWeaponItems` | exact item and rarity of the weapons (`HitEvent.WeaponItem`, `WeaponShots.Items`) |
 | `TrackBuilds` | built pieces and materials used |
+| `TrackEdits` | edits, edit time and edit accuracy |
 | `TrackGameplayCues` | gameplay cues (effects like healing or sliding) in the timeline |
 | `CollectTimeline` | the full timeline of every update (biggest cost) |
 | `PositionInterval` | seconds between two stored positions, default 1, 0 = every update |
 | `IgnoredExportGroups` | further export group types of the library that should not be parsed |
 
-Players, placements, knocks and eliminations are always read.
+Players, placements, knocks, eliminations, revives and reboots are always read.
 
 ### The timeline
 

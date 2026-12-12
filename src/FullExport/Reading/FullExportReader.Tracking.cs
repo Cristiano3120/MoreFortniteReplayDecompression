@@ -52,7 +52,7 @@ public sealed partial class FullExportReader
 
                 if (pawn.bIsDBNO is { } downed)
                 {
-                    TrackDowned(pawnGuid, downed);
+                    TrackDowned(pawnGuid, downed, diedDowned: pawn.bWasDBNOOnDeath == true);
                 }
 
                 if (pawn.CurrentWeapon is { } weapon && weapon != 0)
@@ -70,6 +70,11 @@ public sealed partial class FullExportReader
                         ws.ChangedAt = CurrentTimeSeconds;
                         TrackToolChange(pawnGuid, weapon);
 
+                        if (_settings.TrackEdits)
+                        {
+                            TrackEditTool(pawnGuid, weapon);
+                        }
+
                         if (_settings.TrackWeapons)
                         {
                             AddToList(_pawnWeaponChanges, pawnGuid, (CurrentTimeSeconds, weapon));
@@ -81,6 +86,11 @@ public sealed partial class FullExportReader
                 {
                     (bool Skydiving, bool Parachute) air = _pawnInAir.GetValueOrDefault(pawnGuid);
                     _pawnInAir[pawnGuid] = (pawn.bIsSkydiving ?? air.Skydiving, pawn.bIsParachuteOpen ?? air.Parachute);
+                }
+
+                if (_settings.TrackPositions)
+                {
+                    TrackAir(pawnGuid, pawn);
                 }
 
                 if (_settings.TrackMovementDetails)
@@ -160,6 +170,8 @@ public sealed partial class FullExportReader
                 {
                     stats.TeamKills = teamKills;
                 }
+
+                TrackReboots(stats, fp);
                 break;
 
             case HealthSet health:
@@ -180,7 +192,11 @@ public sealed partial class FullExportReader
 
             case GameplayCueExecutedFromSpec spec when _settings.TrackHits:
                 float damage = spec.ModifiedAttributes?.Where(a => a?.AttributeName == DamageAttribute).Sum(a => a.TotalMagnitude ?? 0) ?? 0;
-                if (damage > 0)
+                if (damage > 0 && IsFallDamage(spec.Def))
+                {
+                    TrackFallDamage(channelIndex, damage);
+                }
+                else if (damage > 0)
                 {
                     TrackCueHit(channelIndex, spec.EffectContext, shield: 0, health: damage, shieldDestroyed: false);
                 }
@@ -200,12 +216,21 @@ public sealed partial class FullExportReader
         list.Add(value);
     }
 
-    /// <summary>Stores a knock / revive of a pawn (only real changes of <c>bIsDBNO</c>).</summary>
-    private void TrackDowned(ChannelGuid pawnGuid, bool downed)
+    /// <summary>
+    /// Stores a knock / revive of a pawn (only real changes of <c>bIsDBNO</c>). A knocked pawn that is eliminated also stops being
+    /// knocked; it says so with <c>bWasDBNOOnDeath</c> in the same update (<paramref name="diedDowned"/>), that is no revive.
+    /// </summary>
+    private void TrackDowned(ChannelGuid pawnGuid, bool downed, bool diedDowned)
     {
-        if (_pawnDownedChanges.TryGetValue(pawnGuid, out List<(float T, bool Downed)>? changes) && changes[^1].Downed == downed)
+        bool known = _pawnDownedChanges.TryGetValue(pawnGuid, out List<(float T, bool Downed)>? changes);
+        if (known && changes![^1].Downed == downed)
         {
             return;
+        }
+
+        if (known && !downed && !diedDowned)
+        {
+            TrackGotUp(pawnGuid);
         }
 
         AddToList(_pawnDownedChanges, pawnGuid, (CurrentTimeSeconds, downed));

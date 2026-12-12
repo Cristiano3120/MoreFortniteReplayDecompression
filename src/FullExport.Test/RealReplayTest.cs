@@ -166,6 +166,24 @@ public class RealReplayTest
     }
 
     [Fact]
+    public void SwitchedOffEditsAreEmpty()
+    {
+        string replay = Replays()[0];
+        ReplayExport export = ReplayExporter.Read(replay, ExportSettings.StatsOnly);
+        ReplayExport without = ReplayExporter.Read(replay, ExportSettings.StatsOnly with { TrackEdits = false });
+
+        Assert.Contains(export.Players, p => p.BuildsEditedSuccessfully > 0);
+        Assert.All(export.Players, p => Assert.True(p.BuildsEditedSuccessfully <= p.BuildsEdited));
+        Assert.All(without.Players, p => Assert.Empty(p.Edits));
+
+        // Nothing else may change
+        static string Values(ReplayExport e) => string.Join("\n", e.Players.Concat(e.Bots)
+            .OrderBy(p => p.Name, StringComparer.Ordinal).ThenBy(p => p.Channel.Value)
+            .Select(p => $"{p.Name} {p.DamageDealt} {p.Builds.Count} {p.GotRevived} {p.GotRebooted} {p.FallDamageTaken} {p.TimeInAir}"));
+        Assert.Equal(Values(export), Values(without));
+    }
+
+        [Fact]
     public void MetadataOnlyMatchesTheFullRead()
     {
         string replay = Replays()[0];

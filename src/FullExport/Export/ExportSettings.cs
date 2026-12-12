@@ -43,6 +43,7 @@ public sealed record ExportSettings
         TrackWeapons = true,
         TrackWeaponItems = true,
         TrackBuilds = true,
+        TrackEdits = true,
         TrackGameplayCues = true,
     };
 
@@ -77,7 +78,8 @@ public sealed record ExportSettings
     public bool TrackShots { get; init; }
 
     /// <summary>
-    /// Pawn positions. Off: no time in storm, storm damage, distance traveled and supply drop distances.
+    /// Pawn positions and movement mode. Off: no time in storm, storm damage, distance traveled, supply drop distances,
+    /// time in the air (<see cref="PlayerStats.TimeInAir"/>) and no reviver of a revive (<see cref="PlayerStats.RevivesGiven"/>).
     /// With <see cref="TrackBuilds"/> also off (and no timeline) the movement of the pawns is not decoded at all, which is
     /// about a quarter of the read time.
     /// </summary>
@@ -103,6 +105,13 @@ public sealed record ExportSettings
 
     /// <summary>Pieces the players built (<see cref="PlayerStats.Builds"/>, <see cref="PlayerStats.MaterialsUsed"/>). Off: build actors are not parsed.</summary>
     public bool TrackBuilds { get; init; }
+
+    /// <summary>
+    /// Edits of the players (<see cref="PlayerStats.Edits"/>, <see cref="PlayerStats.BuildsEdited"/>, <see cref="PlayerStats.EditTime"/>, ...):
+    /// when the edit tool was taken out and put away again and whether the edit was confirmed. Off: the confirmed edits are not
+    /// looked for and these values stay empty.
+    /// </summary>
+    public bool TrackEdits { get; init; }
 
     /// <summary>
     /// Gameplay cues of the pawns in the timeline (<see cref="GameplayCueAdded"/>, <see cref="GameplayCueExecuted"/>,
@@ -169,7 +178,7 @@ public sealed record ExportSettings
     private static readonly string[] PawnPropertiesForStats =
     [
         // Player, knocks, weapon, skydiving (FullExportReader.TrackPlayers) and positions (dropped again in GetOnlyProperties if unused)
-        nameof(PlayerPawn.PlayerState), nameof(PlayerPawn.bIsDBNO), nameof(PlayerPawn.CurrentWeapon),
+        nameof(PlayerPawn.PlayerState), nameof(PlayerPawn.bIsDBNO), nameof(PlayerPawn.bWasDBNOOnDeath), nameof(PlayerPawn.CurrentWeapon),
         nameof(PlayerPawn.bIsSkydiving), nameof(PlayerPawn.bIsParachuteOpen), nameof(PlayerPawn.ReplicatedMovement),
 
         // Cosmetics of the library's PlayerData (FortniteReplayBuilder.UpdatePlayerPawn)
@@ -205,6 +214,12 @@ public sealed record ExportSettings
         if (!TrackPositions && !TrackBuilds)
         {
             pawn.Remove(nameof(PlayerPawn.ReplicatedMovement));
+        }
+
+        // Walking, falling, gliding, ...: only sent when it changes. Only the time in the air uses it.
+        if (TrackPositions)
+        {
+            pawn.Add(nameof(PlayerPawn.ReplicatedMovementMode));
         }
         if (TrackMovementDetails)
         {

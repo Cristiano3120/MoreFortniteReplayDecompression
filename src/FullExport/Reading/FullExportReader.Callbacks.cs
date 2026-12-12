@@ -47,6 +47,7 @@ public sealed partial class FullExportReader
 
             // A pawn that becomes relevant again only gets its non-default states sent, so the old ones are stale.
             _pawnMovementFlags.Remove(cGuid);
+            _pawnMovementMode.Remove(cGuid);
         }
 
         if (_collectTimeline)
@@ -71,6 +72,14 @@ public sealed partial class FullExportReader
         if (_channelGuid.Remove(channelIndex, out ChannelGuid closedGuid))
         {
             _liveGuidChannel.Remove(closedGuid);
+
+            // A pawn that is gone (eliminated or no longer relevant) is neither in the air nor editing any more.
+            SetInAir(closedGuid, false);
+            if (_pawnEditing.GetValueOrDefault(closedGuid))
+            {
+                _pawnEditing[closedGuid] = false;
+                AddToList(_pawnEditTool, closedGuid, (CurrentTimeSeconds, false));
+            }
         }
 
         if (_collectTimeline)

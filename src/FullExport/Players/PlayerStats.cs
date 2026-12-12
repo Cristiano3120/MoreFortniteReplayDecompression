@@ -41,6 +41,16 @@ public sealed partial class PlayerStats
     internal List<EliminationEvent> RawEliminations { get; } = [];
     internal List<EliminationEvent> RawDeaths { get; } = [];
     internal double RawDistance { get; set; }
+    internal List<EditEvent> RawEdits { get; } = [];
+    internal List<ReviveEvent> RawRevivesGiven { get; } = [];
+    internal List<ReviveEvent> RawRevivesReceived { get; } = [];
+    internal List<RebootEvent> RawRebootsGiven { get; } = [];
+    internal List<RebootEvent> RawRebootsReceived { get; } = [];
+    internal List<float> RawRebootTimes { get; } = [];
+    internal List<(float Start, float? End)> RawRebootVanUse { get; } = [];
+    internal uint LastRebootCounter { get; set; }
+    internal List<(float T, float Amount)> RawFallDamage { get; } = [];
+    internal List<(float T, bool InAir)> RawAirChanges { get; } = [];
 
     // --- Identity (from FortPlayerState; the name comes from the library's standard result)
     public int? Id { get; internal set; }

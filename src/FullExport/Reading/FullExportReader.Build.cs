@@ -44,6 +44,7 @@ public sealed partial class FullExportReader
         AssignPawnData();
         AssignBuilds();
         AssignEliminations(replay, players);
+        AssignSupport(players);
         MarkFatalCueHits();
         AssignOverkill(players);
         AssignTeammates(replay.TeamData, players);

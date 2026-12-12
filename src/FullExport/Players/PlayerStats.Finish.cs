@@ -19,6 +19,10 @@ public sealed partial class PlayerStats
 
         FinishBuilds(start);
         FinishShots(start);
+        FinishEdits(start);
+        FinishSupport(start);
+        FinishFalls(start);
+        FinishAir(start, context.MatchEnd);
 
         EquippedWeapons.Clear();
         EquippedWeapons.AddRange(RawWeaponChanges);

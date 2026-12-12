@@ -233,6 +233,14 @@ public class FortPlayerState : INetFieldExportGroup
     [NetFieldExport("bHoldsRebootVanLock", RepLayoutCmdType.PropertyBool)]
     public bool? bHoldsRebootVanLock { get; set; }
 
+    /// <summary>The reboot van this player is using right now (set while rebooting teammates, cleared afterwards).</summary>
+    [NetFieldExport("InteractingRebootVan", RepLayoutCmdType.Property)]
+    public ActorGuid? InteractingRebootVan { get; set; }
+
+    /// <summary><c>true</c> while a teammate reboots this player at a reboot van.</summary>
+    [NetFieldExport("bActiveBeingRebooted", RepLayoutCmdType.PropertyBool)]
+    public bool? bActiveBeingRebooted { get; set; }
+
     [NetFieldExport("BotUniqueId", RepLayoutCmdType.PropertyNetId)]
     public string? BotUniqueId { get; set; }
 
