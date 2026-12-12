@@ -10,7 +10,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>MoreFortniteReplayDecompression.OozSharp</PackageId>
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <Authors>SL-x-TnT, Shiqan, Cristiano3120</Authors>
     <Copyright>Copyright (C) 2016 Powzix, C# port by SL-x-TnT, adapted by Shiqan and Cristiano3120</Copyright>
     <Description>Optional managed Oodle (Kraken) decompressor for MoreFortniteReplayDecompression, for programs that cannot use the native Oodle library. GPL-3.0: programs that ship it must follow the GPL.</Description>
