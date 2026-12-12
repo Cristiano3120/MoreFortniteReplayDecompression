@@ -13,7 +13,10 @@ public sealed class TeamScore
     /// <summary>Points for <see cref="Placement"/>.</summary>
     public int PlacementPoints { get; init; }
 
-    /// <summary>Eliminations of the team (the team kill score of the replay).</summary>
+    /// <summary>
+    /// Eliminations of the team that count for the tournament: the team kill score of the replay without eliminations credited after
+    /// the whole team was eliminated (Epic does not count those).
+    /// </summary>
     public int Eliminations { get; init; }
 
     /// <summary>Points for <see cref="Eliminations"/> (<see cref="ScoringRules.PointsForEliminations"/>, so with the cap).</summary>

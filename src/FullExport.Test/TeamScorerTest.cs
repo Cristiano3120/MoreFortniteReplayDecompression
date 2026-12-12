@@ -242,4 +242,24 @@ public class TeamScorerTest
         Assert.Equal(1, Score(player).EliminationPoints);
         Assert.Equal(1, score.EliminationPoints);
     }
+
+    [Fact]
+    public void EliminationAfterTheTeamWasOutDoesNotCount()
+    {
+        PlayerStats last = Player(1, 18, teamKills: 2);
+        PlayerStats mate = Player(1, 18, teamKills: 2);
+        Eliminate(last, Player(2, 19), 30);
+        Eliminate(null, mate, 60);
+        Eliminate(null, last, 65);
+        PlayerStats bledOut = Player(3, 20);
+        Eliminate(last, bledOut, 66); // the enemy "last" knocked bleeds out after the team is out
+
+        TeamScore score = Score(last);
+        PlayerScore lastScore = score.Players.Single(p => p.Player == last);
+
+        Assert.Equal(1, score.Eliminations);
+        Assert.Equal(1, score.EliminationPoints);
+        Assert.Equal(2, lastScore.Eliminations);
+        Assert.Equal(1, lastScore.EliminationPoints);
+    }
 }

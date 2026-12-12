@@ -25,9 +25,14 @@ internal static class TeamScorer
             : [player];
 
         int? placement = team.Min(p => p.Placement);
-        int eliminations = team.Max(p => (int?)p.TeamKills) ?? team.Sum(EliminationCount);
-
         Dictionary<PlayerStats, List<(float From, float To)>> dead = team.ToDictionary(p => p, DeadIntervals);
+
+        // Eliminations credited after the whole team was eliminated (an enemy the last player knocked bleeds out or is finished
+        // later) are in the server's kill score but Epic does not count them for the tournament.
+        float? teamOut = team.Max(LastElimination) is { } last && team.All(p => IsDead(last, dead[p])) ? last : null;
+        List<EliminationEvent> teamEliminations = [.. team.SelectMany(p => p.EliminationEvents).Where(e => !e.IsKnock).OrderBy(e => e.T)];
+        int lateEliminations = teamOut is { } teamEnd ? teamEliminations.Count(e => e.T > teamEnd) : 0;
+        int eliminations = Math.Max(0, (team.Max(p => (int?)p.TeamKills) ?? teamEliminations.Count) - lateEliminations);
         PlayerStats? SoloAt(float t)
         {
             PlayerStats? standing = null;
@@ -48,13 +53,14 @@ internal static class TeamScorer
         }
 
         // Number the eliminations of the team in time order: the n-th gets the points of the n-th elimination, so the cap of the
-        // rules applies. The team's kill score is the total; kill feed entries beyond it give nothing.
+        // rules applies. The team's kill score is the total; kill feed entries beyond it and after the team was out give nothing.
         Dictionary<EliminationEvent, int> eliminationPoints = [];
         int number = 0;
-        foreach (EliminationEvent elimination in team.SelectMany(p => p.EliminationEvents).Where(e => !e.IsKnock).OrderBy(e => e.T))
+        foreach (EliminationEvent elimination in teamEliminations)
         {
             number++;
-            eliminationPoints[elimination] = number <= eliminations ? rules.PointsForElimination(number) : 0;
+            bool counts = number <= eliminations && (teamOut is not { } end || elimination.T <= end);
+            eliminationPoints[elimination] = counts ? rules.PointsForElimination(number) : 0;
         }
 
         Dictionary<PlayerStats, List<SoloClutchEvent>> clutch = team.ToDictionary(p => p, _ => new List<SoloClutchEvent>());
