@@ -302,7 +302,7 @@ foreach (PositionSample sample in player.Positions)
 }
 
 Console.WriteLine($"Time in storm: {player.TimeInStorm:F0} s, storm damage {player.StormDamageTaken:F0}");
-Console.WriteLine($"Time in the air: {player.TimeInAir:F0} s, fall damage {player.FallDamageTaken:F0}, died to fall damage: {player.DiedToFallDamage}");
+Console.WriteLine($"Time in the air: {player.TimeInAir:F0} s, fall damage {player.FallDamageTaken:F0}, died to fall damage: {player.DiedToFallDamage} ({player.FallDeaths} times)");
 
 foreach (StormPhase phase in export.StormPhases)
 {

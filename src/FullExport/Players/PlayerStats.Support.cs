@@ -1,4 +1,4 @@
-namespace MoreFortniteReplayDecompression.Players;
+﻿namespace MoreFortniteReplayDecompression.Players;
 
 /// <summary>Edits, revives, reboots, fall damage and time in the air.</summary>
 public sealed partial class PlayerStats
@@ -88,6 +88,12 @@ public sealed partial class PlayerStats
     /// </summary>
     public bool DiedToFallDamage { get; private set; }
 
+    /// <summary>
+    /// Eliminations of this player by fall damage since the match start: more than one if the player was rebooted and fell to death again.
+    /// Counted like <see cref="DiedToFallDamage"/>, but for every elimination (<see cref="Deaths"/>), not only the final one.
+    /// </summary>
+    public int FallDeaths { get; private set; }
+
     // --- Time in the air
     /// <summary>
     /// Seconds in the air since the match start until the final elimination: skydiving, gliding, jumping and falling
@@ -138,13 +144,20 @@ public sealed partial class PlayerStats
             FallDamageTaken += taken;
         }
 
-        DiedToFallDamage = false;
-        if (DeathTime is { } death && DeathEvents.LastOrDefault(e => !e.IsKnock && e.T == death) is { } elimination)
+        FallDeaths = DeathEvents.Count(e => !e.IsKnock && IsFallDeath(e));
+        DiedToFallDamage = DeathTime is { } death && DeathEvents.LastOrDefault(e => !e.IsKnock && e.T == death) is { } final && IsFallDeath(final);
+    }
+
+    /// <summary>The elimination was a fall, or the player was knocked by a fall and bled out.</summary>
+    private bool IsFallDeath(EliminationEvent elimination)
+    {
+        if (elimination.GunType == FallDamageGunType)
         {
-            EliminationEvent? knock = DeathEvents.LastOrDefault(e => e.IsKnock && e.T <= death && death - e.T <= MaxKnockAgeSeconds);
-            DiedToFallDamage = elimination.GunType == FallDamageGunType ||
-                (elimination.GunType == BleedOutGunType && knock?.GunType == FallDamageGunType);
+            return true;
         }
+
+        EliminationEvent? knock = DeathEvents.LastOrDefault(e => e.IsKnock && e.T <= elimination.T && elimination.T - e.T <= MaxKnockAgeSeconds);
+        return elimination.GunType == BleedOutGunType && knock?.GunType == FallDamageGunType;
     }
 
     private void FinishAir(float start, float matchEnd)
