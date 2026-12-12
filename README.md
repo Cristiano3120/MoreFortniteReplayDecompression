@@ -374,6 +374,10 @@ the placement points of every team that went out meanwhile and the player's own 
 (`PlayerScore.SoloClutchEvents` lists them). Client replays are enough: they know the placement of the own team and of every
 team that went out before it. Checked on 8 squad cup matches against the team's official 288 points.
 
+Some tournaments cap the eliminations, for example 2 points for each of the first 10. Give the points per elimination as a
+list instead (`EliminationPoints = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]`): the team's eliminations are numbered in time order and
+the ones after the list give 0 points, also in the points per player, while alive and as solo clutch.
+
 Points while alive (`AlivePoints`) are the placement points the team got while the player was alive (knocked counts as alive,
 a reboot makes the player alive again) plus the player's eliminations while alive. A player who survives to the end gets all
 placement points of the team.

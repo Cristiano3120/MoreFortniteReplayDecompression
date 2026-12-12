@@ -47,6 +47,16 @@ internal static class TeamScorer
             return standing;
         }
 
+        // Number the eliminations of the team in time order: the n-th gets the points of the n-th elimination, so the cap of the
+        // rules applies. The team's kill score is the total; kill feed entries beyond it give nothing.
+        Dictionary<EliminationEvent, int> eliminationPoints = [];
+        int number = 0;
+        foreach (EliminationEvent elimination in team.SelectMany(p => p.EliminationEvents).Where(e => !e.IsKnock).OrderBy(e => e.T))
+        {
+            number++;
+            eliminationPoints[elimination] = number <= eliminations ? rules.PointsForElimination(number) : 0;
+        }
+
         Dictionary<PlayerStats, List<SoloClutchEvent>> clutch = team.ToDictionary(p => p, _ => new List<SoloClutchEvent>());
         Dictionary<PlayerStats, int> alivePlacementPoints = team.ToDictionary(p => p, _ => 0);
 
@@ -100,7 +110,7 @@ internal static class TeamScorer
                     {
                         T = elimination.T,
                         Eliminated = elimination.Eliminated,
-                        EliminationPoints = rules.PointsPerElimination,
+                        EliminationPoints = eliminationPoints[elimination],
                     });
                 }
             }
@@ -112,16 +122,16 @@ internal static class TeamScorer
             Placement = placement,
             PlacementPoints = rules.PointsForPlacement(placement),
             Eliminations = eliminations,
-            EliminationPoints = eliminations * rules.PointsPerElimination,
+            EliminationPoints = rules.PointsForEliminations(eliminations),
             Players = team.Select(p => new PlayerScore
             {
                 Player = p,
                 Eliminations = EliminationCount(p),
-                EliminationPoints = EliminationCount(p) * rules.PointsPerElimination,
+                EliminationPoints = p.EliminationEvents.Where(e => !e.IsKnock).Sum(e => eliminationPoints[e]),
                 SoloClutchEvents = clutch[p].OrderBy(e => e.T).ToList(),
                 AlivePlacementPoints = alivePlacementPoints[p],
                 AliveEliminations = p.EliminationEvents.Count(e => !e.IsKnock && !IsDead(e.T, dead[p])),
-                PointsPerElimination = rules.PointsPerElimination,
+                AliveEliminationPoints = p.EliminationEvents.Where(e => !e.IsKnock && !IsDead(e.T, dead[p])).Sum(e => eliminationPoints[e]),
             }).ToList(),
         };
     }

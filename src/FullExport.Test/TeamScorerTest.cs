@@ -183,4 +183,63 @@ public class TeamScorerTest
 
         Assert.Equal(6 - 3, Score(player).Players.Single().AlivePlacementPoints);
     }
+
+    [Fact]
+    public void EliminationPointsListAddsUpAndCaps()
+    {
+        ScoringRules capped = Rules with { EliminationPoints = [2, 2, 3] };
+
+        Assert.Equal(2, capped.PointsForElimination(1));
+        Assert.Equal(3, capped.PointsForElimination(3));
+        Assert.Equal(0, capped.PointsForElimination(4));
+        Assert.Equal(0, capped.PointsForElimination(0));
+        Assert.Equal(7, capped.PointsForEliminations(12));
+        Assert.Equal(4, capped.PointsForEliminations(2));
+        Assert.Equal(12, Rules.PointsForEliminations(12));
+        Assert.Equal(1, Rules.PointsForElimination(50));
+    }
+
+    [Fact]
+    public void EliminationsAfterTheCapGiveNothing()
+    {
+        ScoringRules capped = Rules with { EliminationPoints = [.. Enumerable.Repeat(2, 10)] };
+        PlayerStats alone = Player(1, 1, teamKills: 12);
+        PlayerStats mate = Player(1, 1, teamKills: 12);
+        for (int i = 0; i < 10; i++)
+        {
+            Eliminate(mate, Player(10 + i, 2), 10 + i);
+        }
+
+        Eliminate(null, mate, 50);
+        PlayerStats eleventh = Player(30, 2);
+        Eliminate(alone, eleventh, 60);  // 11th and 12th: after the cap, also not as solo clutch
+        Eliminate(alone, Player(31, 2), 70);
+
+        TeamScore score = TeamScorer.Score(alone, _players, capped);
+        PlayerScore aloneScore = score.Players.Single(p => p.Player == alone);
+        PlayerScore mateScore = score.Players.Single(p => p.Player == mate);
+
+        Assert.Equal(20, score.EliminationPoints);
+        Assert.Equal(20, mateScore.EliminationPoints);
+        Assert.Equal(20, mateScore.AliveEliminationPoints);
+        Assert.Equal(2, aloneScore.Eliminations);
+        Assert.Equal(0, aloneScore.EliminationPoints);
+        Assert.Equal(0, aloneScore.AliveEliminationPoints);
+        Assert.Equal(2, aloneScore.SoloClutchEliminations);
+        Assert.Equal(0, aloneScore.SoloClutchEliminationPoints);
+        Assert.All(aloneScore.SoloClutchEvents, e => Assert.Equal(0, e.EliminationPoints));
+    }
+
+    [Fact]
+    public void KillFeedBeyondTheTeamKillScoreGivesNothing()
+    {
+        PlayerStats player = Player(1, 1, teamKills: 1);
+        Eliminate(player, Player(2, 2), 10);
+        Eliminate(player, Player(3, 3), 20);
+
+        PlayerScore score = Score(player).Players.Single();
+
+        Assert.Equal(1, Score(player).EliminationPoints);
+        Assert.Equal(1, score.EliminationPoints);
+    }
 }

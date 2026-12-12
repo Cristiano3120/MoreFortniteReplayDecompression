@@ -16,7 +16,7 @@ public sealed class TeamScore
     /// <summary>Eliminations of the team (the team kill score of the replay).</summary>
     public int Eliminations { get; init; }
 
-    /// <summary><see cref="Eliminations"/> times <see cref="ScoringRules.PointsPerElimination"/>.</summary>
+    /// <summary>Points for <see cref="Eliminations"/> (<see cref="ScoringRules.PointsForEliminations"/>, so with the cap).</summary>
     public int EliminationPoints { get; init; }
 
     /// <summary>All points of the team in this match.</summary>
@@ -34,7 +34,10 @@ public sealed class PlayerScore
     /// <summary>Eliminations credited to this player (<see cref="PlayerStats.Eliminations"/>).</summary>
     public int Eliminations { get; init; }
 
-    /// <summary><see cref="Eliminations"/> times <see cref="ScoringRules.PointsPerElimination"/>.</summary>
+    /// <summary>
+    /// Points of this player's eliminations. Every elimination of the team is numbered in time order and gets the points of its
+    /// number (<see cref="ScoringRules.PointsForElimination"/>), so eliminations after the cap give 0.
+    /// </summary>
     public int EliminationPoints { get; init; }
 
     /// <summary>
@@ -50,13 +53,11 @@ public sealed class PlayerScore
     /// </summary>
     public int AliveEliminations { get; init; }
 
-    /// <summary><see cref="AliveEliminations"/> times <see cref="ScoringRules.PointsPerElimination"/>.</summary>
-    public int AliveEliminationPoints => AliveEliminations * PointsPerElimination;
+    /// <summary>Points of <see cref="AliveEliminations"/>, counted like <see cref="EliminationPoints"/>.</summary>
+    public int AliveEliminationPoints { get; init; }
 
     /// <summary>All points the player got while alive: <see cref="AlivePlacementPoints"/> + <see cref="AliveEliminationPoints"/>.</summary>
     public int AlivePoints => AlivePlacementPoints + AliveEliminationPoints;
-
-    internal int PointsPerElimination { get; init; }
 
     /// <summary>
     /// Everything this player got while being the only one of the team still standing: the other players were eliminated or
@@ -96,7 +97,7 @@ public sealed class SoloClutchEvent
     /// <summary>Placement points of the step to <see cref="NewPlacement"/> (0 if both places give the same points).</summary>
     public int PlacementPoints { get; init; }
 
-    /// <summary>Points for <see cref="Eliminated"/>.</summary>
+    /// <summary>Points for <see cref="Eliminated"/>, 0 when the elimination is after the cap (<see cref="ScoringRules.EliminationPoints"/>).</summary>
     public int EliminationPoints { get; init; }
 
     public int Points => PlacementPoints + EliminationPoints;
