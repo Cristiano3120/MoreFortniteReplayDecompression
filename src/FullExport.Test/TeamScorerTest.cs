@@ -134,4 +134,53 @@ public class TeamScorerTest
         Assert.Equal(3, clutch.NewPlacement);
         Assert.Empty(Score(left).Players.Single().SoloClutchEvents);
     }
+
+    [Fact]
+    public void AlivePointsCountStepsAndEliminationsWhileAlive()
+    {
+        PlayerStats early = Player(1, 2);
+        PlayerStats survivor = Player(1, 2);
+        PlayerStats third = Player(2, 3);
+        PlayerStats fourth = Player(3, 4);
+        Player(4, 1);
+        Eliminate(early, fourth, 50);          // 4th -> 3rd while both alive: 45 - 40
+        Eliminate(survivor, third, 150);       // 3rd -> 2nd after "early" died: 50 - 45
+        Eliminate(null, early, 100);
+        early.DownedIntervals.Add(new DownedInterval(40, 60)); // knocked still counts as alive
+
+        TeamScore score = Score(early);
+        PlayerScore earlyScore = score.Players.Single(p => p.Player == early);
+        PlayerScore survivorScore = score.Players.Single(p => p.Player == survivor);
+
+        Assert.Equal(5, earlyScore.AlivePlacementPoints);
+        Assert.Equal(1, earlyScore.AliveEliminations);
+        Assert.Equal(6, earlyScore.AlivePoints);
+        Assert.Equal(10, survivorScore.AlivePlacementPoints);
+        Assert.Equal(score.PlacementPoints - 40, survivorScore.AlivePlacementPoints);
+        Assert.Equal(11, survivorScore.AlivePoints);
+    }
+
+    [Fact]
+    public void EliminationCreditedAfterDeathIsNotAlive()
+    {
+        PlayerStats player = Player(1, 1);
+        PlayerStats enemy = Player(2, 2);
+        Eliminate(null, player, 100);
+        Eliminate(player, enemy, 101); // a teammate finished the player's knock
+
+        PlayerScore score = Score(player).Players.Single();
+
+        Assert.Equal(1, score.Eliminations);
+        Assert.Equal(0, score.AliveEliminations);
+        Assert.Equal(0, score.AlivePlacementPoints); // the 2nd place team went out after the death
+    }
+
+    [Fact]
+    public void TeamThatLeftCountsForEveryone()
+    {
+        PlayerStats player = Player(1, 14);
+        Player(2, 15); // left the match: no elimination, no time
+
+        Assert.Equal(6 - 3, Score(player).Players.Single().AlivePlacementPoints);
+    }
 }

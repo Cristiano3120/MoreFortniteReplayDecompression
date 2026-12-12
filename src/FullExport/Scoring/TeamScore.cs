@@ -38,6 +38,27 @@ public sealed class PlayerScore
     public int EliminationPoints { get; init; }
 
     /// <summary>
+    /// Placement points the team got while this player was alive (not eliminated, or rebooted again; knocked counts as alive):
+    /// the points of every step up in placement because another team was eliminated meanwhile. A player who survives to the end
+    /// gets all of <see cref="TeamScore.PlacementPoints"/>.
+    /// </summary>
+    public int AlivePlacementPoints { get; init; }
+
+    /// <summary>
+    /// Eliminations credited to this player while alive. Leaves out eliminations credited after the player was eliminated
+    /// (a teammate finished one of the player's knocks).
+    /// </summary>
+    public int AliveEliminations { get; init; }
+
+    /// <summary><see cref="AliveEliminations"/> times <see cref="ScoringRules.PointsPerElimination"/>.</summary>
+    public int AliveEliminationPoints => AliveEliminations * PointsPerElimination;
+
+    /// <summary>All points the player got while alive: <see cref="AlivePlacementPoints"/> + <see cref="AliveEliminationPoints"/>.</summary>
+    public int AlivePoints => AlivePlacementPoints + AliveEliminationPoints;
+
+    internal int PointsPerElimination { get; init; }
+
+    /// <summary>
     /// Everything this player got while being the only one of the team still standing: the other players were eliminated or
     /// knocked down. Each team that was eliminated meanwhile moved the team one place up, and the points of that step count here,
     /// as do eliminations credited to this player meanwhile.

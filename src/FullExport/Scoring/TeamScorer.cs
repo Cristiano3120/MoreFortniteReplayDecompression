@@ -48,6 +48,7 @@ internal static class TeamScorer
         }
 
         Dictionary<PlayerStats, List<SoloClutchEvent>> clutch = team.ToDictionary(p => p, _ => new List<SoloClutchEvent>());
+        Dictionary<PlayerStats, int> alivePlacementPoints = team.ToDictionary(p => p, _ => 0);
 
         // Every team that is placed behind this team was eliminated before it. When the team on place q goes out, this team moves
         // from place q to q - 1. A client replay only knows the placements of those teams, the better ones are still alive then.
@@ -59,19 +60,33 @@ internal static class TeamScorer
 
             foreach (IGrouping<int?, PlayerStats> other in otherTeams)
             {
-                // Players who left the match have no elimination; the last eliminated member is the moment the team went out.
-                if (other.Min(p => p.Placement) is not { } otherPlacement || otherPlacement <= ownPlacement ||
-                    other.Max(LastElimination) is not { } outTime || SoloAt(outTime) is not { } solo)
+                if (other.Min(p => p.Placement) is not { } otherPlacement || otherPlacement <= ownPlacement)
                 {
                     continue;
                 }
 
-                clutch[solo].Add(new SoloClutchEvent
+                int stepPoints = rules.PointsForPlacement(otherPlacement - 1) - rules.PointsForPlacement(otherPlacement);
+
+                // The last eliminated member is the moment the team went out. A team without any elimination left the match
+                // (usually before the bus): everyone of this team was still alive then.
+                float? outTime = other.Max(LastElimination);
+                foreach (PlayerStats p in team)
                 {
-                    T = outTime,
-                    NewPlacement = otherPlacement - 1,
-                    PlacementPoints = rules.PointsForPlacement(otherPlacement - 1) - rules.PointsForPlacement(otherPlacement),
-                });
+                    if (outTime is not { } t || !IsDead(t, dead[p]))
+                    {
+                        alivePlacementPoints[p] += stepPoints;
+                    }
+                }
+
+                if (outTime is { } time && SoloAt(time) is { } solo)
+                {
+                    clutch[solo].Add(new SoloClutchEvent
+                    {
+                        T = time,
+                        NewPlacement = otherPlacement - 1,
+                        PlacementPoints = stepPoints,
+                    });
+                }
             }
         }
 
@@ -104,6 +119,9 @@ internal static class TeamScorer
                 Eliminations = EliminationCount(p),
                 EliminationPoints = EliminationCount(p) * rules.PointsPerElimination,
                 SoloClutchEvents = clutch[p].OrderBy(e => e.T).ToList(),
+                AlivePlacementPoints = alivePlacementPoints[p],
+                AliveEliminations = p.EliminationEvents.Count(e => !e.IsKnock && !IsDead(e.T, dead[p])),
+                PointsPerElimination = rules.PointsPerElimination,
             }).ToList(),
         };
     }
@@ -120,15 +138,21 @@ internal static class TeamScorer
     /// <summary>Standing: neither eliminated (and not yet rebooted) nor knocked down.</summary>
     private static bool IsStanding(PlayerStats player, float t, List<(float From, float To)> dead)
     {
+        return !IsDead(t, dead) && !player.IsDowned(t);
+    }
+
+    /// <summary>Eliminated and not yet rebooted at replay time <paramref name="t"/>. A knocked player is still alive.</summary>
+    private static bool IsDead(float t, List<(float From, float To)> dead)
+    {
         foreach ((float from, float to) in dead)
         {
             if (t >= from && t < to)
             {
-                return false;
+                return true;
             }
         }
 
-        return !player.IsDowned(t);
+        return false;
     }
 
     /// <summary>
