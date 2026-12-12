@@ -94,6 +94,22 @@ public sealed partial class PlayerStats
     /// </summary>
     public int FallDeaths { get; private set; }
 
+    // --- Storm surge
+    /// <summary>
+    /// Surge ticks that damaged this player since the match start (needs <see cref="Export.ExportSettings.TrackHits"/>). In tournaments the
+    /// teams with the least damage dealt lose health every few seconds in the late game. A tick that hit no health and no shield is not counted.
+    /// </summary>
+    public List<SurgeHitEvent> SurgeDamageEvents { get; } = [];
+
+    /// <summary>How often the surge damaged this player (<see cref="SurgeDamageEvents"/>).</summary>
+    public int SurgeHits => SurgeDamageEvents.Count;
+
+    /// <summary>
+    /// Health and shield lost to the surge since the match start. Not part of <see cref="DamageTaken"/> (only hits) and not of
+    /// <see cref="StormDamageTaken"/>, but part of <see cref="HealthLost"/>.
+    /// </summary>
+    public float SurgeDamageTaken { get; private set; }
+
     // --- Time in the air
     /// <summary>
     /// Seconds in the air since the match start until the final elimination: skydiving, gliding, jumping and falling
@@ -158,6 +174,13 @@ public sealed partial class PlayerStats
 
         EliminationEvent? knock = DeathEvents.LastOrDefault(e => e.IsKnock && e.T <= elimination.T && elimination.T - e.T <= MaxKnockAgeSeconds);
         return elimination.GunType == BleedOutGunType && knock?.GunType == FallDamageGunType;
+    }
+
+    private void FinishSurge(float start)
+    {
+        SurgeDamageEvents.Clear();
+        SurgeDamageEvents.AddRange(RawSurgeHits.Where(s => s.T >= start));
+        SurgeDamageTaken = SurgeDamageEvents.Sum(s => s.Amount);
     }
 
     private void FinishAir(float start, float matchEnd)

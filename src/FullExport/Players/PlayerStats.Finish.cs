@@ -22,6 +22,7 @@ public sealed partial class PlayerStats
         FinishEdits(start);
         FinishSupport(start);
         FinishFalls(start);
+        FinishSurge(start);
         FinishAir(start, context.MatchEnd);
 
         EquippedWeapons.Clear();
@@ -422,7 +423,8 @@ public sealed partial class PlayerStats
                 continue;
             }
 
-            bool hitAtTheSameTime = RawTaken.Any(h => Math.Abs(h.T - t) <= HitWindowSeconds);
+            bool hitAtTheSameTime = RawTaken.Any(h => Math.Abs(h.T - t) <= HitWindowSeconds) ||
+                RawSurgeHits.Any(s => Math.Abs(s.T - t) <= HitWindowSeconds);
             if (!hitAtTheSameTime && PositionAt(t) is { } location && Storm.IsInStorm(context.StormPhases, t, location))
             {
                 StormDamageTaken += amount;

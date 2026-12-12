@@ -50,6 +50,7 @@ public sealed partial class PlayerStats
     internal List<(float Start, float? End)> RawRebootVanUse { get; } = [];
     internal uint LastRebootCounter { get; set; }
     internal List<(float T, float Amount)> RawFallDamage { get; } = [];
+    internal List<SurgeHitEvent> RawSurgeHits { get; } = [];
     internal List<(float T, bool InAir)> RawAirChanges { get; } = [];
 
     // --- Identity (from FortPlayerState; the name comes from the library's standard result)

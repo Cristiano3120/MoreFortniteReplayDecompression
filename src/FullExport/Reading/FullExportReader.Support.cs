@@ -46,7 +46,7 @@ public sealed partial class FullExportReader
 
     private readonly List<(float T, ChannelGuid Pawn, List<(ChannelGuid Pawn, double Distance)> Nearby)> _pendingRevives = [];
     private readonly List<(float T, ChannelGuid Pawn, float Amount)> _pendingFalls = [];
-    private readonly Dictionary<uint, bool> _fallEffectCache = new();
+    private readonly Dictionary<uint, EnvironmentDamage> _environmentEffectCache = new();
 
     private readonly Dictionary<ChannelGuid, byte> _pawnMovementMode = new();
     private readonly Dictionary<ChannelGuid, List<(float T, bool InAir)>> _pawnAirChanges = new();
@@ -138,22 +138,41 @@ public sealed partial class FullExportReader
         }
     }
 
-    /// <summary><c>true</c> if the gameplay effect is fall damage (cached per effect class).</summary>
-    private bool IsFallDamage(uint? effect)
+    /// <summary>Damage that no player dealt, told apart by the class of the gameplay effect.</summary>
+    private enum EnvironmentDamage
+    {
+        None,
+        Fall,
+        Surge,
+    }
+
+    /// <summary>Kind of damage of a gameplay effect (cached per effect class).</summary>
+    private EnvironmentDamage EnvironmentDamageOf(uint? effect)
     {
         if (effect is not { } guid)
         {
-            return false;
+            return EnvironmentDamage.None;
         }
 
-        if (!_fallEffectCache.TryGetValue(guid, out bool fall))
+        if (!_environmentEffectCache.TryGetValue(guid, out EnvironmentDamage kind))
         {
-            fall = _netGuidCache.TryGetPathName(guid, out string? path) &&
-                FallDamageEffects.Any(name => path.Contains(name, StringComparison.Ordinal));
-            _fallEffectCache[guid] = fall;
+            kind = EnvironmentDamage.None;
+            if (_netGuidCache.TryGetPathName(guid, out string? path))
+            {
+                if (FallDamageEffects.Any(name => path.Contains(name, StringComparison.Ordinal)))
+                {
+                    kind = EnvironmentDamage.Fall;
+                }
+                else if (path.Contains(SurgeDamageEffect, StringComparison.Ordinal))
+                {
+                    kind = EnvironmentDamage.Surge;
+                }
+            }
+
+            _environmentEffectCache[guid] = kind;
         }
 
-        return fall;
+        return kind;
     }
 
     private void TrackFallDamage(ChannelIndex victimPawnChannel, float amount)
@@ -207,6 +226,7 @@ public sealed partial class FullExportReader
             stats.RawRebootsGiven.Clear();
             stats.RawRebootsReceived.Clear();
             stats.RawFallDamage.Clear();
+            stats.RawSurgeHits.Clear();
             stats.RawAirChanges.Clear();
         }
 
@@ -228,6 +248,11 @@ public sealed partial class FullExportReader
         foreach ((float t, ChannelGuid pawn, float amount) in _pendingFalls)
         {
             PlayerOfPawn(pawn)?.RawFallDamage.Add((t, amount));
+        }
+
+        foreach ((float t, ChannelGuid pawn, float health, float shield) in _pendingSurges)
+        {
+            PlayerOfPawn(pawn)?.RawSurgeHits.Add(new SurgeHitEvent(t, health, shield));
         }
 
         foreach ((float t, ChannelGuid pawn, List<(ChannelGuid Pawn, double Distance)> nearby) in _pendingRevives)
@@ -290,6 +315,7 @@ public sealed partial class FullExportReader
             stats.RawRevivesGiven.Sort((a, b) => a.T.CompareTo(b.T));
             stats.RawRebootsGiven.Sort((a, b) => a.T.CompareTo(b.T));
             stats.RawFallDamage.Sort((a, b) => a.T.CompareTo(b.T));
+            stats.RawSurgeHits.Sort((a, b) => a.T.CompareTo(b.T));
             stats.RawAirChanges.Sort((a, b) => a.T.CompareTo(b.T));
         }
     }

@@ -183,6 +183,11 @@ public sealed partial class FullExportReader
                 break;
 
             case GameplayCueExecuted cue when _settings.TrackHits:
+                if (cue.GameplayCueTag?.TagName == ShieldDamageCue && cue.Parameters?.EffectContext is not { Instigator: not 0 })
+                {
+                    TrackUnattributedShieldDamage(channelIndex, cue.Parameters?.RawMagnitude ?? 0);
+                }
+
                 if (cue.GameplayCueTag?.TagName is ShieldDamageCue or ShieldDestroyedCue)
                 {
                     TrackCueHit(channelIndex, cue.Parameters?.EffectContext, shield: cue.Parameters?.RawMagnitude ?? 0, health: 0,
@@ -192,7 +197,12 @@ public sealed partial class FullExportReader
 
             case GameplayCueExecutedFromSpec spec when _settings.TrackHits:
                 float damage = spec.ModifiedAttributes?.Where(a => a?.AttributeName == DamageAttribute).Sum(a => a.TotalMagnitude ?? 0) ?? 0;
-                if (damage > 0 && IsFallDamage(spec.Def))
+                EnvironmentDamage environment = EnvironmentDamageOf(spec.Def);
+                if (environment == EnvironmentDamage.Surge)
+                {
+                    TrackSurge(channelIndex, damage);
+                }
+                else if (damage > 0 && environment == EnvironmentDamage.Fall)
                 {
                     TrackFallDamage(channelIndex, damage);
                 }

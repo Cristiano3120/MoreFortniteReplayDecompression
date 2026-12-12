@@ -18,7 +18,7 @@ into easy to use stats per player.
 - **Building:** every piece a player built, materials used per type (wood, stone, metal)
 - **Editing:** every edit with its duration, confirmed and cancelled edits, edit accuracy, time spent editing
 - **Revives and reboots:** who revived and rebooted whom, how often a player was revived or rebooted
-- **Movement:** positions over time, distance traveled, time in the storm, storm damage, time in the air, fall damage, optional speed, rotation and states (crouched, sprinting, skydiving, ...)
+- **Movement:** positions over time, distance traveled, time in the storm, storm damage, time in the air, fall damage, storm surge, optional speed, rotation and states (crouched, sprinting, skydiving, ...)
 - **Weapons and team:** every weapon a player held, teammates, bots
 - **Epic's own stats:** the end-of-match stats Epic shows the player who recorded the replay
 - **Tournament points:** points of a team with the rules of the tournament, eliminations per player, points while alive and solo clutch points
@@ -303,6 +303,7 @@ foreach (PositionSample sample in player.Positions)
 
 Console.WriteLine($"Time in storm: {player.TimeInStorm:F0} s, storm damage {player.StormDamageTaken:F0}");
 Console.WriteLine($"Time in the air: {player.TimeInAir:F0} s, fall damage {player.FallDamageTaken:F0}, died to fall damage: {player.DiedToFallDamage} ({player.FallDeaths} times)");
+Console.WriteLine($"Storm surge: {player.SurgeHits} hits, {player.SurgeDamageTaken:F0} damage");
 
 foreach (StormPhase phase in export.StormPhases)
 {
@@ -465,7 +466,7 @@ ExportSettings settings = ExportSettings.StatsOnly with { TrackBuilds = false };
 
 | Setting | What it reads |
 |---|---|
-| `TrackHits` | damage, hits, fights and fall damage (overkill also needs `TrackHealth`) |
+| `TrackHits` | damage, hits, fights, fall damage and storm surge (overkill also needs `TrackHealth`) |
 | `TrackHealth` | health and shield over time, healing (storm damage also needs `TrackPositions`) |
 | `TrackShots` | shots fired and accuracy |
 | `TrackPositions` | positions, distance traveled, time in storm, supply drop distances, time in the air, the reviver of a revive |
