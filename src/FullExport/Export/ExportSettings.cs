@@ -43,6 +43,7 @@ public sealed record ExportSettings
         TrackWeapons = true,
         TrackWeaponItems = true,
         TrackBuilds = true,
+        TrackMaterials = true,
         TrackEdits = true,
         TrackGameplayCues = true,
     };
@@ -107,6 +108,12 @@ public sealed record ExportSettings
     public bool TrackBuilds { get; init; }
 
     /// <summary>
+    /// Materials the replay owner picked up and had (<see cref="PlayerStats.MaterialPickups"/>, <see cref="PlayerStats.MaterialStock"/>).
+    /// The stock needs <see cref="TrackBuilds"/> too. Off: without the timeline the pickups are not parsed.
+    /// </summary>
+    public bool TrackMaterials { get; init; }
+
+    /// <summary>
     /// Edits of the players (<see cref="PlayerStats.Edits"/>, <see cref="PlayerStats.BuildsEdited"/>, <see cref="PlayerStats.EditTime"/>, ...):
     /// when the edit tool was taken out and put away again and whether the edit was confirmed. Off: the confirmed edits are not
     /// looked for and these values stay empty.
@@ -163,8 +170,11 @@ public sealed record ExportSettings
         if (!CollectTimeline)
         {
             ignored.Add(typeof(FortTeamPrivateInfo));
-            ignored.Add(typeof(FortPickup));
             ignored.Add(typeof(FortInventory));
+            if (!TrackMaterials)
+            {
+                ignored.Add(typeof(FortPickup));
+            }
         }
 
         return ignored;
@@ -197,6 +207,13 @@ public sealed record ExportSettings
         nameof(PlayerPawn.bIsPlayingEmote), nameof(PlayerPawn.bWeaponHolstered), nameof(PlayerPawn.bIsInAnyStorm),
     ];
 
+    /// <summary>Pickup properties of <see cref="TrackMaterials"/>.</summary>
+    private static readonly HashSet<string> PickupPropertiesForMaterials =
+    [
+        nameof(FortPickup.ItemDefinition), nameof(FortPickup.Count), nameof(FortPickup.DataList),
+        nameof(FortPickup.PickupTarget), nameof(FortPickup.PawnWhoDroppedPickup),
+    ];
+
     /// <summary>
     /// Per export group type the only properties the parser should decode, <c>null</c> to decode everything.
     /// The timeline shows every property, so this only applies without it.
@@ -226,6 +243,10 @@ public sealed record ExportSettings
             pawn.UnionWith(PawnPropertiesForMovementDetails);
         }
 
-        return new Dictionary<Type, IReadOnlySet<string>> { [typeof(PlayerPawn)] = pawn };
+        return new Dictionary<Type, IReadOnlySet<string>>
+        {
+            [typeof(PlayerPawn)] = pawn,
+            [typeof(FortPickup)] = PickupPropertiesForMaterials,
+        };
     }
 }

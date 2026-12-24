@@ -21,6 +21,7 @@ public class ExportSettingsTest
         Assert.False(settings.TrackWeapons);
         Assert.False(settings.TrackWeaponItems);
         Assert.False(settings.TrackBuilds);
+        Assert.False(settings.TrackMaterials);
         Assert.False(settings.TrackGameplayCues);
         Assert.False(settings.TrackMovementDetails);
         Assert.False(settings.MetadataOnly);
@@ -43,6 +44,7 @@ public class ExportSettingsTest
         Assert.True(settings.TrackWeapons);
         Assert.True(settings.TrackWeaponItems);
         Assert.True(settings.TrackBuilds);
+        Assert.True(settings.TrackMaterials);
         Assert.True(settings.TrackGameplayCues);
         Assert.False(settings.TrackMovementDetails);
         Assert.False(settings.MetadataOnly);
@@ -114,8 +116,9 @@ public class ExportSettingsTest
     [Fact]
     public void WithoutTimelineUnusedGroupsAreNotParsed()
     {
-        HashSet<Type> ignored = ExportSettings.StatsOnly.GetIgnoredTypes();
+        HashSet<Type> ignored = (ExportSettings.StatsOnly with { TrackMaterials = false }).GetIgnoredTypes();
 
+        Assert.DoesNotContain(typeof(FortPickup), ExportSettings.StatsOnly.GetIgnoredTypes());
         Assert.Contains(typeof(FortTeamPrivateInfo), ignored);
         Assert.Contains(typeof(FortPickup), ignored);
         Assert.Contains(typeof(FortInventory), ignored);
@@ -159,8 +162,8 @@ public class ExportSettingsTest
     [Fact]
     public void EveryFilteredPawnPropertyExists()
     {
-        IReadOnlySet<string> pawn = (ExportSettings.StatsOnly with { TrackMovementDetails = true }).GetOnlyProperties()![typeof(PlayerPawn)];
+        Dictionary<Type, IReadOnlySet<string>> only = (ExportSettings.StatsOnly with { TrackMovementDetails = true }).GetOnlyProperties()!;
 
-        Assert.All(pawn, name => Assert.NotNull(typeof(PlayerPawn).GetProperty(name)));
+        Assert.All(only, group => Assert.All(group.Value, name => Assert.NotNull(group.Key.GetProperty(name))));
     }
 }

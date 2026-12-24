@@ -15,6 +15,7 @@ public class FortPickup : INetFieldExportGroup
     public object RemoteRole { get; set; }
 
     [NetFieldExport("ReplicatedMovement", RepLayoutCmdType.RepMovement)]
+    [RepMovement(locationQuantizationLevel: VectorQuantization.RoundOneDecimal)]
     public FRepMovement? ReplicatedMovement { get; set; }
 
     [NetFieldExport("AttachParent", RepLayoutCmdType.Ignore)]
@@ -41,8 +42,13 @@ public class FortPickup : INetFieldExportGroup
     [NetFieldExport("bRandomRotation", RepLayoutCmdType.PropertyBool)]
     public bool? bRandomRotation { get; set; }
 
+    /// <summary>Stack size, <c>null</c> if it did not change in this update.</summary>
     [NetFieldExport("Count", RepLayoutCmdType.PropertyInt)]
-    public int? Count { get; set; }
+    public int? Count { get => field ?? DataList?.StackSize; set; }
+
+    /// <summary>Item data of newer versions (seen in v44.00), where <c>Count</c> is no longer sent; <see cref="Count"/> is filled from here.</summary>
+    [NetFieldExport("DataList", RepLayoutCmdType.Property)]
+    public FortItemDataList? DataList { get; set; }
 
     [NetFieldExport("ItemDefinition", RepLayoutCmdType.Property)]
     public ItemDefinition ItemDefinition { get; set; }

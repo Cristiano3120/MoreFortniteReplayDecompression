@@ -110,7 +110,8 @@ public sealed partial class FullExportReader : ReplayReader
     private const string HeadBone = "Head";
 
     // Builds: open build channels, build actors already seen, the current location of every pawn and the new pieces.
-    private readonly Dictionary<ChannelIndex, (BuildMaterial Material, string Piece, FVector? Location)> _buildChannels = new();
+    private readonly Dictionary<ChannelIndex, BuildChannel> _buildChannels = new();
+    private readonly List<PredictedBuild> _predictedBuilds = [];
     private readonly HashSet<ChannelGuid> _seenBuilds = new();
     private readonly Dictionary<ChannelGuid, List<(float T, HeldTool Tool)>> _pawnToolChanges = new();
     private readonly Dictionary<ChannelGuid, FVector> _pawnCurrentLocation = new();

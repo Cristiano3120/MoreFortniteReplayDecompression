@@ -38,6 +38,8 @@ public sealed partial class PlayerStats
     internal List<WeaponChange> RawWeaponChanges { get; } = [];
     internal List<(float T, string Weapon, string? Item)> RawShots { get; } = [];
     internal List<BuildEvent> RawBuilds { get; } = [];
+    internal List<MaterialPickup> RawMaterialPickups { get; } = [];
+    internal List<MaterialPickup> RawMaterialDrops { get; } = [];
     internal List<EliminationEvent> RawEliminations { get; } = [];
     internal List<EliminationEvent> RawDeaths { get; } = [];
     internal double RawDistance { get; set; }
@@ -411,8 +413,9 @@ public sealed partial class PlayerStats
     public const int MaterialsPerBuild = 10;
 
     /// <summary>
-    /// Pieces this player built since the match start (edits are not builds). The replay only says which team built a piece,
-    /// so it is given to the nearest teammate. Pieces built while out of the recording client's relevance are missing.
+    /// Pieces this player built since the match start (edits are not builds). The pieces of the player who recorded the replay are
+    /// known (their client predicts them). For everyone else the replay only says which team built a piece, so it is given to the
+    /// nearest teammate. Pieces built while out of the recording client's relevance are missing.
     /// </summary>
     public List<BuildEvent> Builds { get; } = [];
 
@@ -421,12 +424,42 @@ public sealed partial class PlayerStats
 
     /// <summary>
     /// Materials gathered (Epic's end-of-match value), only for the replay owner, otherwise <c>null</c>.
-    /// The replay contains neither the inventory nor the harvesting of any player, so there is no split per material.
+    /// See <see cref="MaterialsPickedUp"/> for the split per material.
     /// </summary>
     public uint? MaterialsGathered => EpicMatchStats?.MaterialsGathered;
 
     /// <summary>Materials used according to Epic's end-of-match stats, only for the replay owner (to compare with <see cref="MaterialsUsed"/>).</summary>
     public uint? EpicMaterialsUsed => EpicMatchStats?.MaterialsUsed;
+
+    /// <summary>The most a player can carry of each material.</summary>
+    public const int MaxMaterials = 500;
+
+    /// <summary>
+    /// Material stacks this player picked up since the match start, farming included. Only for the replay owner, empty for everyone else.
+    /// </summary>
+    public List<MaterialPickup> MaterialPickups { get; } = [];
+
+    /// <summary>Material stacks this player dropped since the match start (also at a death). Only for the replay owner.</summary>
+    public List<MaterialPickup> MaterialDrops { get; } = [];
+
+    /// <summary>
+    /// Sum of <see cref="MaterialPickups"/> per material. Can be higher than <see cref="MaterialsGathered"/>: pickups with a full
+    /// stock (<see cref="MaxMaterials"/>) count completely, and so do own stacks that were picked up again.
+    /// </summary>
+    public Materials MaterialsPickedUp { get; private set; }
+
+    /// <summary>
+    /// Materials the player had over time. <b>Calculated</b>, not recorded: pickups - builds - drops, at most <see cref="MaxMaterials"/>
+    /// per material and 0 after a death, so it can be off. Only for the replay owner, and only useful with <c>TrackBuilds</c>.
+    /// </summary>
+    public List<MaterialSample> MaterialStock { get; } = [];
+
+    /// <summary>Calculated materials at replay time <paramref name="t"/>, see <see cref="MaterialStock"/>. <c>null</c> if unknown.</summary>
+    public Materials? MaterialsAt(float t)
+    {
+        int index = MaterialStock.FindLastIndex(s => s.T <= t);
+        return index < 0 ? null : MaterialStock[index].Stock;
+    }
 
     /// <summary>Position at replay time <paramref name="t"/> (nearest sample), <c>null</c> if no sample is close enough.</summary>
     public FVector? PositionAt(float t)

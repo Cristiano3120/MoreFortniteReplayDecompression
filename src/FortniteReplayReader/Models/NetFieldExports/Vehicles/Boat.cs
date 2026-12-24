@@ -20,9 +20,9 @@ public class Boat : INetFieldExportGroup
 
     [NetFieldExport("ReplicatedMovement", RepLayoutCmdType.RepMovement)]
     [RepMovement(
-        locationQuantizationLevel: VectorQuantization.RoundWholeNumber,
+        locationQuantizationLevel: VectorQuantization.RoundTwoDecimals,
         rotationQuantizationLevel: RotatorQuantization.ShortComponents,
-        velocityQuantizationLevel: VectorQuantization.RoundTwoDecimals)]
+        velocityQuantizationLevel: VectorQuantization.RoundWholeNumber)]
     public FRepMovement ReplicatedMovement { get; set; }
 
     [NetFieldExport("Location", RepLayoutCmdType.PropertyVector)]

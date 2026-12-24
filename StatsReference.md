@@ -209,9 +209,14 @@ Health gibt es im Client-Replay nur vom Aufnehmer, im Server-Replay von allen.
 
 | Member | Typ | Erklärung |
 |---|---|---|
-| `Builds` | `List<BuildEvent>` | Jedes gebaute Teil (keine Edits). Das Replay kennt nur das Team, deshalb geht das Teil an den nächsten Teammate |
+| `Builds` | `List<BuildEvent>` | Jedes gebaute Teil (keine Edits). Beim Aufnehmer sicher erkannt; sonst kennt das Replay nur das Team, deshalb geht das Teil an den nächsten Teammate |
 | `MaterialsUsed` | `Materials` | Verbautes Material pro Typ (10 pro Teil) |
 | `MaterialsUsedUntil(t)` | `Materials` | Verbautes Material bis zum Zeitpunkt `t` |
+| `MaterialPickups` | `List<MaterialPickup>` | Aufgesammelte Stapel (gelootet und gefarmt), nur Aufnehmer |
+| `MaterialDrops` | `List<MaterialPickup>` | Fallen gelassene Stapel (auch beim Tod), nur Aufnehmer |
+| `MaterialsPickedUp` | `Materials` | Summe von `MaterialPickups`. Kann über `MaterialsGathered` liegen (Pickups über dem Limit von 500 zählen voll) |
+| `MaterialStock` | `List<MaterialSample>` | Materialbestand über die Zeit, nur Aufnehmer. **Berechnet** (Pickups - Builds - Drops, max. 500, nach Tod 0), kann abweichen |
+| `MaterialsAt(t)` | `Materials?` | Berechneter Bestand zum Zeitpunkt `t` |
 | `MaterialsGathered` | `uint?` | Gefarmtes Material laut Epic, nur Aufnehmer |
 | `EpicMaterialsUsed` | `uint?` | Verbautes Material laut Epic, nur Aufnehmer |
 
@@ -435,6 +440,8 @@ Landestelle, als er erschien).
 | `BuildEvent` | `T`, `Material`, `Piece` (z. B. `Solid` = Wand, `Floor`, `StairW`, `RoofC`), `Location` | Ein gebautes Teil |
 | `Materials` | `Wood`, `Stone`, `Metal`, `Total`, `Add(material, amount)` | |
 | `BuildMaterial` | `Wood`, `Stone`, `Metal` | |
+| `MaterialPickup` | `T`, `Material`, `Count` | Ein Stapel in `MaterialPickups` oder `MaterialDrops` |
+| `MaterialSample` | `T`, `Stock` | Ein Eintrag in `MaterialStock` |
 | `ItemRarity` | `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Mythic`, `Exotic` | |
 | `FightOutcome` | `Open`, `Won`, `Lost` | |
 

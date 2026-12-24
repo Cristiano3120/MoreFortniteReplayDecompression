@@ -114,6 +114,10 @@ public sealed partial class FullExportReader
                 TrackBuild(channelIndex, build);
                 break;
 
+            case FortPickup pickup:
+                TrackPickup(channelIndex, pickup);
+                break;
+
             case GameState gameState:
                 if (gameState.ReplicatedWorldTimeSecondsDouble is { } worldTimeDouble)
                 {

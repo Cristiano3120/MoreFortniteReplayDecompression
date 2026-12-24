@@ -258,6 +258,24 @@ foreach (BuildEvent build in player.Builds)
 }
 ```
 
+The replay does not name the builder. The pieces of the player who recorded the replay are recognized reliably (their client shows a
+piece before the server confirms it). For everyone else a piece goes to the nearest teammate who held the building tool.
+
+For the **player who recorded the replay** there are also the materials they picked up (looted and farmed) and had:
+
+```csharp
+Materials pickedUp = player.MaterialsPickedUp;
+Materials? stock = player.MaterialsAt(t); // calculated: pickups - builds - drops, at most 500 each, 0 after a death
+
+foreach (MaterialSample sample in player.MaterialStock)
+{
+    Console.WriteLine($"{sample.T:F1}s: {sample.Stock.Wood} / {sample.Stock.Stone} / {sample.Stock.Metal}");
+}
+```
+
+The stock is not recorded, so it can be off. `MaterialsPickedUp` can be higher than Epic's `MaterialsGathered`, because pickups with a
+full stock count completely.
+
 ### Editing
 
 ```csharp
@@ -474,6 +492,7 @@ ExportSettings settings = ExportSettings.StatsOnly with { TrackBuilds = false };
 | `TrackWeapons` | weapons each player held |
 | `TrackWeaponItems` | exact item and rarity of the weapons (`HitEvent.WeaponItem`, `WeaponShots.Items`) |
 | `TrackBuilds` | built pieces and materials used |
+| `TrackMaterials` | materials the replay owner picked up and had (the stock also needs `TrackBuilds`) |
 | `TrackEdits` | edits, edit time and edit accuracy |
 | `TrackGameplayCues` | gameplay cues (effects like healing or sliding) in the timeline |
 | `CollectTimeline` | the full timeline of every update (biggest cost) |
@@ -644,8 +663,8 @@ foreach (PlayerStats p in export.Players)
 
 Some things are simply not in the replay file, so this fork can't give them to you:
 
-- **Inventory:** the items (and the materials a player has right now) are not recorded.
-- **Farming:** how many materials a player gathered is not recorded (only Epic's own value for the player who recorded the replay).
+- **Inventory:** the items a player has are not recorded. The materials are calculated for the player who recorded the replay.
+- **Farming:** how many materials the other players gathered is not recorded.
 - **Players far away (client replays only):** a replay recorded by a player only has data about players that were close to them,
   so the stats of that player and their team are the most complete. Server replays contain every player.
 

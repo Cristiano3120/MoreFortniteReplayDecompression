@@ -1,8 +1,12 @@
 ﻿using System.Globalization;
 using System.Reflection;
 using System.Text;
+using FortniteReplayReader.Models.NetFieldExports;
 using MoreFortniteReplayDecompression.Export;
 using MoreFortniteReplayDecompression.Players;
+using MoreFortniteReplayDecompression.StronglyTypedIds;
+using MoreFortniteReplayDecompression.TimelineEvents;
+using Unreal.Core.Models;
 using Xunit;
 
 namespace MoreFortniteReplayDecompression.Test;
@@ -194,6 +198,46 @@ public class RealReplayTest
         Assert.Equal(full.MatchStartedUtc, quick.MatchStartedUtc);
         Assert.Equal(full.Playlist, quick.Playlist);
         Assert.Equal(full.TournamentCodeName, quick.TournamentCodeName);
+    }
+
+    [Fact]
+    public void OwnBuildsMatchEpicsMaterialsUsed()
+    {
+        List<PlayerStats> owners = [.. ReadAll(Replays(), ExportSettings.StatsOnly).SelectMany(e => e.Players).Where(p => p.IsReplayOwner && p.EpicMaterialsUsed > 0)];
+        Assert.SkipWhen(owners.Count == 0, "no client replay with Epic's match stats");
+
+        int used = owners.Sum(p => p.MaterialsUsed.Total);
+        long epic = owners.Sum(p => (long)p.EpicMaterialsUsed!);
+        Assert.InRange(used, epic * 0.95, epic * 1.05);
+    }
+
+    [Fact]
+    public void PickupsHaveACountAndTheRealLocation()
+    {
+        ReplayExport export = ReplayExporter.Read(Replays()[0], ExportSettings.Full);
+        Dictionary<ChannelIndex, FVector?> opened = [];
+        List<double> distances = [];
+        bool counted = false;
+
+        foreach (TimelineEvent e in export.Timeline)
+        {
+            if (e is ChannelOpenedEvent open)
+            {
+                opened[open.Channel] = open.Location;
+            }
+            else if (e is ExportEvent { Group: FortPickup pickup })
+            {
+                counted |= pickup.Count > 0;
+                if (pickup.ReplicatedMovement?.Location is { } location && opened.Remove(e.Channel, out FVector? start) && start is not null)
+                {
+                    distances.Add(Math.Abs(location.X - start.X) + Math.Abs(location.Y - start.Y));
+                }
+            }
+        }
+
+        Assert.True(counted);
+        Assert.NotEmpty(distances);
+        Assert.True(distances.Order().ElementAt(distances.Count / 2) < 100, "the first location of a pickup is not where it was spawned");
     }
 
     /// <summary>Every simple public value of every player and bot, one line per player, sorted by name.</summary>

@@ -68,6 +68,7 @@ public sealed partial class FullExportReader
     {
         ChannelIndex channelIndex = new(uChannelIndex);
         base.OnChannelClosed(channelIndex.Value, actor);
+        CloseBuildChannel(channelIndex);
 
         if (_channelGuid.Remove(channelIndex, out ChannelGuid closedGuid))
         {

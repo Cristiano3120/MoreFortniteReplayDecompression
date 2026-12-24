@@ -18,6 +18,7 @@ public sealed partial class PlayerStats
         FinishMovement(start, context);
 
         FinishBuilds(start);
+        FinishMaterials(start);
         FinishShots(start);
         FinishEdits(start);
         FinishSupport(start);
@@ -92,6 +93,23 @@ public sealed partial class PlayerStats
         }
 
         MaterialsUsed = used;
+    }
+
+    private void FinishMaterials(float start)
+    {
+        MaterialPickups.Clear();
+        MaterialDrops.Clear();
+        MaterialStock.Clear();
+
+        MaterialPickups.AddRange(RawMaterialPickups.Where(p => p.T >= start).OrderBy(p => p.T));
+        MaterialDrops.AddRange(RawMaterialDrops.Where(p => p.T >= start).OrderBy(p => p.T));
+        MaterialsPickedUp = MaterialPickups.Aggregate(new Materials(), (sum, p) => sum.Add(p.Material, p.Count));
+
+        if (MaterialPickups.Count > 0)
+        {
+            List<float> deaths = [.. DeathEvents.Where(d => !d.IsKnock).Select(d => d.T)];
+            MaterialStock.AddRange(MaterialLedger.Calculate(MaterialPickups, MaterialDrops, Builds, deaths, float.IsFinite(start) ? start : 0));
+        }
     }
 
     private void FinishDamage(float start)

@@ -18,6 +18,7 @@ public class SupplyDropLlama : INetFieldExportGroup
     public object Role { get; set; }
 
     [NetFieldExport("ReplicatedMovement", RepLayoutCmdType.RepMovement)]
+    [RepMovement(locationQuantizationLevel: VectorQuantization.RoundWholeNumber)]
     public FRepMovement? ReplicatedMovement { get; set; }
 
     [NetFieldExport("bDestroyed", RepLayoutCmdType.Ignore)]

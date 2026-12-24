@@ -43,6 +43,7 @@ public sealed partial class FullExportReader
         AssignShots();
         AssignPawnData();
         AssignBuilds();
+        AssignMaterials();
         AssignEliminations(replay, players);
         AssignSupport(players);
         MarkFatalCueHits();

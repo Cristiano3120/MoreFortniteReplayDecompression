@@ -20,6 +20,18 @@ public sealed partial class FullExportReader
     /// <summary>Weapon changes in the same frame as the piece are read after it; changes this close after the piece still count.</summary>
     private const float SameFrameToolSeconds = 0.02f;
 
+    /// <summary>A predicted piece exists at most this many seconds until the server's piece replaces it (usually one round trip).</summary>
+    private const float MaxPredictionSeconds = 1f;
+
+    /// <summary>The predicted piece disappears in the same frame as the server's piece appears.</summary>
+    private const float PredictionReplacedSeconds = 0.02f;
+
+    /// <summary>A predicted piece is at most this far away (cm) from the server's piece.</summary>
+    private const double PredictionDistance = 60;
+
+    /// <summary>The shapes a player places. Every other shape (window, arch, half floor, ...) is made by an edit.</summary>
+    private static readonly HashSet<string> PlacedPieces = ["Solid", "Floor", "StairW", "RoofC"];
+
     /// <summary>What a pawn held: the building tool, the editing tool or anything else.</summary>
     private enum HeldTool
     {
@@ -29,6 +41,28 @@ public sealed partial class FullExportReader
     }
 
     private sealed record PendingBuild(float T, int? Team, BuildMaterial Material, string Piece, FVector? Location, List<(ChannelGuid Pawn, double Distance)> NearbyPawns);
+
+    /// <summary>An open build actor. <c>Built</c>: it sent that it is under construction, so it is a piece of the server.</summary>
+    private sealed record BuildChannel(float OpenedAt, BuildMaterial Material, string Piece, FVector? Location)
+    {
+        public bool Built { get; set; }
+    }
+
+    /// <summary>A piece the recording client showed before the server confirmed it, and when it was replaced.</summary>
+    private sealed record PredictedBuild(float ReplacedAt, BuildMaterial Material, string Piece, FVector Location);
+
+    /// <summary>
+    /// The client of the replay owner shows an own piece at once and replaces it when the server's piece arrives. The replay contains
+    /// both: the predicted piece is a short-lived build actor that is never under construction. Only the owner's pieces have one.
+    /// </summary>
+    private void CloseBuildChannel(ChannelIndex channelIndex)
+    {
+        if (_buildChannels.Remove(channelIndex, out BuildChannel? build) && !build.Built && build.Location is { } location &&
+            CurrentTimeSeconds - build.OpenedAt <= MaxPredictionSeconds)
+        {
+            _predictedBuilds.Add(new PredictedBuild(CurrentTimeSeconds, build.Material, build.Piece, location));
+        }
+    }
 
     /// <summary>Remembers material, piece type and location of a build actor when its channel opens.</summary>
     private void RegisterBuildChannel(ChannelIndex channelIndex, string? archetype, FVector? location)
@@ -53,7 +87,7 @@ public sealed partial class FullExportReader
             _ => BuildMaterial.Metal,
         };
 
-        _buildChannels[channelIndex] = (material, match.Groups["piece"].Value, location);
+        _buildChannels[channelIndex] = new BuildChannel(CurrentTimeSeconds, material, match.Groups["piece"].Value, location);
     }
 
     /// <summary>
@@ -63,7 +97,7 @@ public sealed partial class FullExportReader
     /// </summary>
     private void TrackBuild(ChannelIndex channelIndex, PlayerBuild build)
     {
-        if (!_buildChannels.TryGetValue(channelIndex, out (BuildMaterial Material, string Piece, FVector? Location) info) ||
+        if (!_buildChannels.TryGetValue(channelIndex, out BuildChannel? info) ||
             !_channelGuid.TryGetValue(channelIndex, out ChannelGuid buildGuid) ||
             !_seenBuilds.Add(buildGuid))
         {
@@ -74,6 +108,8 @@ public sealed partial class FullExportReader
         {
             return;
         }
+
+        info.Built = true;
 
         List<(ChannelGuid Pawn, double Distance)> nearby = [];
         if (info.Location is { } location)
@@ -154,9 +190,10 @@ public sealed partial class FullExportReader
     }
 
     /// <summary>
-    /// Gives every new piece to the pawn of the piece's team that held the building tool (the replay does not say who built it).
-    /// If several teammates held it, the nearest one gets it.
-    /// A piece without a teammate holding the building tool is an edit (or cannot be attributed) and is not counted.
+    /// Gives every new piece to its builder. The replay does not name them, but the pieces of the replay owner replace a predicted
+    /// piece (see <see cref="CloseBuildChannel"/>), which matches Epic's own count of used materials almost exactly.
+    /// The other pieces go to the pawn of the piece's team that held the building tool, the nearest one if there are several.
+    /// A piece without a teammate holding the building tool and every shape that only an edit makes is not counted.
     /// </summary>
     private void AssignBuilds()
     {
@@ -165,15 +202,45 @@ public sealed partial class FullExportReader
             stats.RawBuilds.Clear();
         }
 
+        PlayerStats? owner = _stats.Values.FirstOrDefault(p => p.IsReplayOwner);
+
+        // Server replays (and maybe other versions) have no predicted pieces: there the owner is treated like everyone else.
+        bool ownerPredicts = false;
+        HashSet<PendingBuild> ownBuilds = [];
+        if (owner is not null)
+        {
+            List<PredictedBuild> predictions = [.. _predictedBuilds];
+            foreach (PendingBuild build in _pendingBuilds)
+            {
+                if ((build.Team is null || build.Team == owner.TeamIndex) && TakePrediction(predictions, build))
+                {
+                    ownBuilds.Add(build);
+                }
+            }
+
+            ownerPredicts = ownBuilds.Count > 0;
+        }
+
         foreach (PendingBuild build in _pendingBuilds)
         {
+            if (ownBuilds.Contains(build))
+            {
+                owner!.RawBuilds.Add(new BuildEvent(build.T, build.Material, build.Piece, build.Location));
+                continue;
+            }
+
+            if (!PlacedPieces.Contains(build.Piece))
+            {
+                continue;
+            }
+
             PlayerStats? builder = null;
             double best = double.MaxValue;
 
             foreach ((ChannelGuid pawn, double distance) in build.NearbyPawns)
             {
                 PlayerStats? player = PlayerOfPawn(pawn);
-                if (player is null || (build.Team is not null && player.TeamIndex != build.Team))
+                if (player is null || (build.Team is not null && player.TeamIndex != build.Team) || (ownerPredicts && player == owner))
                 {
                     continue;
                 }
@@ -190,5 +257,26 @@ public sealed partial class FullExportReader
                 builder.RawBuilds.Add(new BuildEvent(build.T, build.Material, build.Piece, build.Location));
             }
         }
+    }
+
+    /// <summary>Finds the predicted piece that <paramref name="build"/> replaced and removes it, so that it is only used once.</summary>
+    private static bool TakePrediction(List<PredictedBuild> predictions, PendingBuild build)
+    {
+        if (build.Location is not { } location)
+        {
+            return false;
+        }
+
+        int index = predictions.FindIndex(p =>
+            Math.Abs(p.ReplacedAt - build.T) <= PredictionReplacedSeconds && p.Material == build.Material && p.Piece == build.Piece &&
+            Math.Abs(p.Location.X - location.X) <= PredictionDistance && Math.Abs(p.Location.Y - location.Y) <= PredictionDistance &&
+            Math.Abs(p.Location.Z - location.Z) <= PredictionDistance);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        predictions.RemoveAt(index);
+        return true;
     }
 }

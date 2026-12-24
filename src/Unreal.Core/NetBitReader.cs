@@ -57,6 +57,9 @@ public class NetBitReader : BitReader
         {
             bSimulatedPhysicSleep = bSimulatedPhysicSleep,
             bRepPhysics = bRepPhysics,
+            LocationQuantizationLevel = locationQuantizationLevel,
+            RotationQuantizationLevel = rotationQuantizationLevel,
+            VelocityQuantizationLevel = velocityQuantizationLevel,
             Location = SerializePropertyQuantizedVector(locationQuantizationLevel),
             Rotation = rotationQuantizationLevel == RotatorQuantization.ByteComponents ? ReadRotation() : ReadRotationShort(),
             LinearVelocity = SerializePropertyQuantizedVector(velocityQuantizationLevel)
